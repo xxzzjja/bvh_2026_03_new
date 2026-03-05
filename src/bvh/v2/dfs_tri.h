@@ -499,6 +499,39 @@ inline std::vector<size_t> tx_weighted_morton_dfs_sort(
     return final_sorted;
 }
 
+//M+G
+inline std::vector<size_t> tx_morton_dfs_sort(
+    const std::vector<Tri>& tris,
+    const std::vector<Vec3>& centers,
+    const Vec3& tx_pos,
+    const std::optional<Vec3>& tx_dir = std::nullopt,
+    int window_size = 256
+) {
+    assert(tris.size() == centers.size());
+    size_t n = tris.size();
+    // 1. 计算场景包围盒
+    BBox scene_bbox;
+    for (const auto& c : centers)
+        scene_bbox.extend(c);
+    // 2. 计算 Morton 编码
+    std::vector<std::pair<uint64_t, size_t>> morton_codes(n);
+    for (size_t i = 0; i < n; ++i) {
+        uint32_t code = compute_morton_code(centers[i], scene_bbox);
+        morton_codes[i] = { code, i };
+    }
+    // 3. 全局 Morton 排序
+    std::sort(morton_codes.begin(), morton_codes.end());
+    // 4. 提取排序索引
+    std::vector<size_t> morton_sorted_indices;
+    morton_sorted_indices.reserve(n);
+    for (size_t i = 0; i < n; ++i)
+        morton_sorted_indices.push_back(morton_codes[i].second);
+    // 5. 全局 DFS 重排（无窗口、无 TX 权重）
+    std::vector<size_t> final_sorted =
+        local_bfs_sort(tris, morton_sorted_indices);
+    return final_sorted;
+}
+
 //M+D  只在山地场景用了
 inline std::vector<size_t> tx_morton_direction_sort(
     const std::vector<Tri>& tris,

@@ -368,185 +368,185 @@ inline std::vector<Tri> generate_realistic_residential_scene1() {
     return tris;
 }
 // 单个函数生成完整小区场景 
-inline std::vector<Tri> generate_realistic_residential_scene() {
-    std::vector<Tri> tris;
-    std::default_random_engine rng(12345);
-    std::uniform_real_distribution<float> pos_jitter(-5.0f, 5.0f);
-    // 辅助函数：生成住宅楼（朝向正左面）
-    auto add_residential_building = [&](float x, float y) {
-        const float length = 15.0f;  // 东西方向长边
-        const float width = 8.0f;    // 南北方向短边
-        const float height = 12.0f;
-
-        // 主体结构
-        auto main = generate_box(x, y, 0, x + length, y + width, height);
-        tris.insert(tris.end(), main.begin(), main.end());
-
-        // 单元门（南北两侧）
-        const float door_w = 1.2f, door_h = 2.2f;
-        for (int i = 0; i < 2; ++i) {
-            const float door_x = x + 3.0f + i * 9.0f;
-            // 南侧门
-            tris.emplace_back(Vec3(door_x, y, 0), Vec3(door_x + door_w, y, 0), Vec3(door_x, y, door_h));
-            tris.emplace_back(Vec3(door_x + door_w, y, 0), Vec3(door_x + door_w, y, door_h), Vec3(door_x, y, door_h));
-            // 北侧门
-            tris.emplace_back(Vec3(door_x, y + width, 0), Vec3(door_x + door_w, y + width, 0), Vec3(door_x, y + width, door_h));
-            tris.emplace_back(Vec3(door_x + door_w, y + width, 0), Vec3(door_x + door_w, y + width, door_h), Vec3(door_x, y + width, door_h));
-        }
-
-        // 窗户（沿东西长边）
-        const float win_w = 1.5f, win_h = 1.2f, gap = 0.8f;
-        const int win_per_side = 6;
-        const float win_start = x + gap;
-        const float win_step = (length - 2 * gap) / (win_per_side - 1);
-        for (int i = 0; i < win_per_side; ++i) {
-            const float wx = win_start + i * win_step;
-            for (int z = 1; z <= 2; ++z) {  // 2层窗户
-                const float wz = 1.5f + z * 3.0f;
-                // 南侧窗
-                tris.emplace_back(Vec3(wx, y, wz), Vec3(wx + win_w, y, wz), Vec3(wx, y, wz + win_h));
-                tris.emplace_back(Vec3(wx + win_w, y, wz), Vec3(wx + win_w, y, wz + win_h), Vec3(wx, y, wz + win_h));
-                // 北侧窗
-                tris.emplace_back(Vec3(wx, y + width, wz), Vec3(wx + win_w, y + width, wz), Vec3(wx, y + width, wz + win_h));
-                tris.emplace_back(Vec3(wx + win_w, y + width, wz), Vec3(wx + win_w, y + width, wz + win_h), Vec3(wx, y + width, wz + win_h));
-            }
-        }
-
-        // 平顶女儿墙
-        auto roof = generate_box(x - 0.5f, y - 0.5f, height, x + length + 0.5f, y + width + 0.5f, height + 1.0f);
-        tris.insert(tris.end(), roof.begin(), roof.end());
-    };
-
-    // 辅助函数：生成社区设施（替换左侧楼栋）
-    auto add_community_facility = [&](const Vec3& center) {
-        // 主体L型结构
-        const float main_w = 12.0f, main_d = 8.0f, main_h = 6.0f;
-        auto main = generate_box(
-            center[0] - main_w / 2, center[1] - main_d / 2, 0,
-            center[0] + main_w / 2, center[1] + main_d / 2, main_h
-        );
-        tris.insert(tris.end(), main.begin(), main.end());
-
-        // 附属翼楼
-        const float wing_w = 8.0f, wing_d = 6.0f;
-        auto wing = generate_box(
-            center[0] - main_w / 2, center[1] + main_d / 2, 0,
-            center[0] - main_w / 2 + wing_w, center[1] + main_d / 2 + wing_d, main_h
-        );
-        tris.insert(tris.end(), wing.begin(), wing.end());
-
-        // 前广场
-        auto plaza = generate_box(
-            center[0] - main_w, center[1] - main_d * 1.5f, -0.1f,
-            center[0] + main_w, center[1], 0.0f
-        );
-        tris.insert(tris.end(), plaza.begin(), plaza.end());
-
-        // 周边树木
-        for (int i = 0; i < 5; ++i) {
-            const float x = center[0] + pos_jitter(rng);
-            const float y = center[1] + main_d / 2 + 1.0f + i * 2.0f;
-            // 树干
-            auto trunk = generate_box(x - 0.3f, y - 0.3f, 0, x + 0.3f, y + 0.3f, 3.0f);
-            tris.insert(tris.end(), trunk.begin(), trunk.end());
-            // 树冠
-            const Vec3 top(x, y, 5.0f);
-            for (int s = 0; s < 6; ++s) {
-                const float theta0 = 2 * M_PI * s / 6;
-                const float theta1 = 2 * M_PI * (s + 1) / 6;
-                const Vec3 v0(x + 0.8f * cos(theta0), y + 0.8f * sin(theta0), 3.0f);
-                const Vec3 v1(x + 0.8f * cos(theta1), y + 0.8f * sin(theta1), 3.0f);
-                tris.emplace_back(v0, v1, top);
-            }
-        }
-    };
-
-    // 场景参数
-    const float min_x = 10.0f, max_x = 120.0f;
-    const float min_y = 10.0f, max_y = 80.0f;
-
-    // 1. 社区设施（左侧）
-    add_community_facility(Vec3(20.0f, 40.0f, 0.0f));
-
-    // 2. 住宅楼（行列式布局，朝向统一）
-    const float building_spacing = 20.0f;
-    const float row_offset = 15.0f;
-    // 第一行（y=20）
-    for (float x = 40.0f; x <= 110.0f; x += building_spacing) {
-        add_residential_building(x, 20.0f);
-    }
-    // 第二行（y=45，错开排列）
-    for (float x = 40.0f + row_offset; x <= 110.0f; x += building_spacing) {
-        add_residential_building(x, 45.0f);
-    }
-    // 第三行（y=70）
-    for (float x = 40.0f; x <= 110.0f; x += building_spacing) {
-        add_residential_building(x, 70.0f);
-    }
-
-    // 3. 小型口袋公园
-    const std::vector<Vec3> pocket_parks = {
-        Vec3(60.0f, 30.0f, 0.0f),
-        Vec3(90.0f, 55.0f, 0.0f),
-        Vec3(50.0f, 65.0f, 0.0f)
-    };
-    for (const auto& park : pocket_parks) {
-        // 绿地
-        auto green = generate_box(
-            park[0] - 8.0f, park[1] - 8.0f, -0.05f,
-            park[0] + 8.0f, park[1] + 8.0f, 0.0f
-        );
-        tris.insert(tris.end(), green.begin(), green.end());
-        // 公园树木
-        for (int i = 0; i < 3; ++i) {
-            const float x = park[0] + pos_jitter(rng);
-            const float y = park[1] + pos_jitter(rng);
-            auto trunk = generate_box(x - 0.2f, y - 0.2f, 0, x + 0.2f, y + 0.2f, 2.5f);
-            tris.insert(tris.end(), trunk.begin(), trunk.end());
-            const Vec3 top(x, y, 4.5f);
-            for (int s = 0; s < 6; ++s) {
-                const float theta0 = 2 * M_PI * s / 6;
-                const float theta1 = 2 * M_PI * (s + 1) / 6;
-                const Vec3 v0(x + 0.6f * cos(theta0), y + 0.6f * sin(theta0), 2.5f);
-                const Vec3 v1(x + 0.6f * cos(theta1), y + 0.6f * sin(theta1), 2.5f);
-                tris.emplace_back(v0, v1, top);
-            }
-        }
-    }
-
-    // 4. 道路网络
-    const float main_road_width = 6.0f;
-    const float sub_road_width = 4.0f;
-    // 横向主路
-    auto main_road = generate_box(
-        min_x, 30.0f - main_road_width / 2, 0.01f,
-        max_x, 30.0f + main_road_width / 2, 0.05f
-    );
-    tris.insert(tris.end(), main_road.begin(), main_road.end());
-    // 纵向支路
-    for (const float x : {25.0f, 50.0f, 75.0f, 100.0f}) {
-        auto sub_road = generate_box(
-            x - sub_road_width / 2, min_y, 0.01f,
-            x + sub_road_width / 2, max_y, 0.05f
-        );
-        tris.insert(tris.end(), sub_road.begin(), sub_road.end());
-    }
-
-    // 5. 地面
-    const int tiles = 20;
-    const float tile_size = (max_x - min_x) / tiles;
-    for (int i = 0; i < tiles; ++i) {
-        for (int j = 0; j < tiles; ++j) {
-            const float x = min_x + i * tile_size;
-            const float y = min_y + j * tile_size;
-            tris.emplace_back(Vec3(x, y, 0), Vec3(x + tile_size, y, 0), Vec3(x, y + tile_size, 0));
-            tris.emplace_back(Vec3(x + tile_size, y, 0), Vec3(x + tile_size, y + tile_size, 0), Vec3(x, y + tile_size, 0));
-        }
-    }
-
-    std::cout << "[Info] Total triangles: " << tris.size() << std::endl;
-    return tris;
-}
+//inline std::vector<Tri> generate_realistic_residential_scene() {
+//    std::vector<Tri> tris;
+//    std::default_random_engine rng(12345);
+//    std::uniform_real_distribution<float> pos_jitter(-5.0f, 5.0f);
+//    // 辅助函数：生成住宅楼（朝向正左面）
+//    auto add_residential_building = [&](float x, float y) {
+//        const float length = 15.0f;  // 东西方向长边
+//        const float width = 8.0f;    // 南北方向短边
+//        const float height = 12.0f;
+//
+//        // 主体结构
+//        auto main = generate_box(x, y, 0, x + length, y + width, height);
+//        tris.insert(tris.end(), main.begin(), main.end());
+//
+//        // 单元门（南北两侧）
+//        const float door_w = 1.2f, door_h = 2.2f;
+//        for (int i = 0; i < 2; ++i) {
+//            const float door_x = x + 3.0f + i * 9.0f;
+//            // 南侧门
+//            tris.emplace_back(Vec3(door_x, y, 0), Vec3(door_x + door_w, y, 0), Vec3(door_x, y, door_h));
+//            tris.emplace_back(Vec3(door_x + door_w, y, 0), Vec3(door_x + door_w, y, door_h), Vec3(door_x, y, door_h));
+//            // 北侧门
+//            tris.emplace_back(Vec3(door_x, y + width, 0), Vec3(door_x + door_w, y + width, 0), Vec3(door_x, y + width, door_h));
+//            tris.emplace_back(Vec3(door_x + door_w, y + width, 0), Vec3(door_x + door_w, y + width, door_h), Vec3(door_x, y + width, door_h));
+//        }
+//
+//        // 窗户（沿东西长边）
+//        const float win_w = 1.5f, win_h = 1.2f, gap = 0.8f;
+//        const int win_per_side = 6;
+//        const float win_start = x + gap;
+//        const float win_step = (length - 2 * gap) / (win_per_side - 1);
+//        for (int i = 0; i < win_per_side; ++i) {
+//            const float wx = win_start + i * win_step;
+//            for (int z = 1; z <= 2; ++z) {  // 2层窗户
+//                const float wz = 1.5f + z * 3.0f;
+//                // 南侧窗
+//                tris.emplace_back(Vec3(wx, y, wz), Vec3(wx + win_w, y, wz), Vec3(wx, y, wz + win_h));
+//                tris.emplace_back(Vec3(wx + win_w, y, wz), Vec3(wx + win_w, y, wz + win_h), Vec3(wx, y, wz + win_h));
+//                // 北侧窗
+//                tris.emplace_back(Vec3(wx, y + width, wz), Vec3(wx + win_w, y + width, wz), Vec3(wx, y + width, wz + win_h));
+//                tris.emplace_back(Vec3(wx + win_w, y + width, wz), Vec3(wx + win_w, y + width, wz + win_h), Vec3(wx, y + width, wz + win_h));
+//            }
+//        }
+//
+//        // 平顶女儿墙
+//        auto roof = generate_box(x - 0.5f, y - 0.5f, height, x + length + 0.5f, y + width + 0.5f, height + 1.0f);
+//        tris.insert(tris.end(), roof.begin(), roof.end());
+//    };
+//
+//    // 辅助函数：生成社区设施（替换左侧楼栋）
+//    auto add_community_facility = [&](const Vec3& center) {
+//        // 主体L型结构
+//        const float main_w = 12.0f, main_d = 8.0f, main_h = 6.0f;
+//        auto main = generate_box(
+//            center[0] - main_w / 2, center[1] - main_d / 2, 0,
+//            center[0] + main_w / 2, center[1] + main_d / 2, main_h
+//        );
+//        tris.insert(tris.end(), main.begin(), main.end());
+//
+//        // 附属翼楼
+//        const float wing_w = 8.0f, wing_d = 6.0f;
+//        auto wing = generate_box(
+//            center[0] - main_w / 2, center[1] + main_d / 2, 0,
+//            center[0] - main_w / 2 + wing_w, center[1] + main_d / 2 + wing_d, main_h
+//        );
+//        tris.insert(tris.end(), wing.begin(), wing.end());
+//
+//        // 前广场
+//        auto plaza = generate_box(
+//            center[0] - main_w, center[1] - main_d * 1.5f, -0.1f,
+//            center[0] + main_w, center[1], 0.0f
+//        );
+//        tris.insert(tris.end(), plaza.begin(), plaza.end());
+//
+//        // 周边树木
+//        for (int i = 0; i < 5; ++i) {
+//            const float x = center[0] + pos_jitter(rng);
+//            const float y = center[1] + main_d / 2 + 1.0f + i * 2.0f;
+//            // 树干
+//            auto trunk = generate_box(x - 0.3f, y - 0.3f, 0, x + 0.3f, y + 0.3f, 3.0f);
+//            tris.insert(tris.end(), trunk.begin(), trunk.end());
+//            // 树冠
+//            const Vec3 top(x, y, 5.0f);
+//            for (int s = 0; s < 6; ++s) {
+//                const float theta0 = 2 * M_PI * s / 6;
+//                const float theta1 = 2 * M_PI * (s + 1) / 6;
+//                const Vec3 v0(x + 0.8f * cos(theta0), y + 0.8f * sin(theta0), 3.0f);
+//                const Vec3 v1(x + 0.8f * cos(theta1), y + 0.8f * sin(theta1), 3.0f);
+//                tris.emplace_back(v0, v1, top);
+//            }
+//        }
+//    };
+//
+//    // 场景参数
+//    const float min_x = 10.0f, max_x = 120.0f;
+//    const float min_y = 10.0f, max_y = 80.0f;
+//
+//    // 1. 社区设施（左侧）
+//    add_community_facility(Vec3(20.0f, 40.0f, 0.0f));
+//
+//    // 2. 住宅楼（行列式布局，朝向统一）
+//    const float building_spacing = 20.0f;
+//    const float row_offset = 15.0f;
+//    // 第一行（y=20）
+//    for (float x = 40.0f; x <= 110.0f; x += building_spacing) {
+//        add_residential_building(x, 20.0f);
+//    }
+//    // 第二行（y=45，错开排列）
+//    for (float x = 40.0f + row_offset; x <= 110.0f; x += building_spacing) {
+//        add_residential_building(x, 45.0f);
+//    }
+//    // 第三行（y=70）
+//    for (float x = 40.0f; x <= 110.0f; x += building_spacing) {
+//        add_residential_building(x, 70.0f);
+//    }
+//
+//    // 3. 小型口袋公园
+//    const std::vector<Vec3> pocket_parks = {
+//        Vec3(60.0f, 30.0f, 0.0f),
+//        Vec3(90.0f, 55.0f, 0.0f),
+//        Vec3(50.0f, 65.0f, 0.0f)
+//    };
+//    for (const auto& park : pocket_parks) {
+//        // 绿地
+//        auto green = generate_box(
+//            park[0] - 8.0f, park[1] - 8.0f, -0.05f,
+//            park[0] + 8.0f, park[1] + 8.0f, 0.0f
+//        );
+//        tris.insert(tris.end(), green.begin(), green.end());
+//        // 公园树木
+//        for (int i = 0; i < 3; ++i) {
+//            const float x = park[0] + pos_jitter(rng);
+//            const float y = park[1] + pos_jitter(rng);
+//            auto trunk = generate_box(x - 0.2f, y - 0.2f, 0, x + 0.2f, y + 0.2f, 2.5f);
+//            tris.insert(tris.end(), trunk.begin(), trunk.end());
+//            const Vec3 top(x, y, 4.5f);
+//            for (int s = 0; s < 6; ++s) {
+//                const float theta0 = 2 * M_PI * s / 6;
+//                const float theta1 = 2 * M_PI * (s + 1) / 6;
+//                const Vec3 v0(x + 0.6f * cos(theta0), y + 0.6f * sin(theta0), 2.5f);
+//                const Vec3 v1(x + 0.6f * cos(theta1), y + 0.6f * sin(theta1), 2.5f);
+//                tris.emplace_back(v0, v1, top);
+//            }
+//        }
+//    }
+//
+//    // 4. 道路网络
+//    const float main_road_width = 6.0f;
+//    const float sub_road_width = 4.0f;
+//    // 横向主路
+//    auto main_road = generate_box(
+//        min_x, 30.0f - main_road_width / 2, 0.01f,
+//        max_x, 30.0f + main_road_width / 2, 0.05f
+//    );
+//    tris.insert(tris.end(), main_road.begin(), main_road.end());
+//    // 纵向支路
+//    for (const float x : {25.0f, 50.0f, 75.0f, 100.0f}) {
+//        auto sub_road = generate_box(
+//            x - sub_road_width / 2, min_y, 0.01f,
+//            x + sub_road_width / 2, max_y, 0.05f
+//        );
+//        tris.insert(tris.end(), sub_road.begin(), sub_road.end());
+//    }
+//
+//    // 5. 地面
+//    const int tiles = 20;
+//    const float tile_size = (max_x - min_x) / tiles;
+//    for (int i = 0; i < tiles; ++i) {
+//        for (int j = 0; j < tiles; ++j) {
+//            const float x = min_x + i * tile_size;
+//            const float y = min_y + j * tile_size;
+//            tris.emplace_back(Vec3(x, y, 0), Vec3(x + tile_size, y, 0), Vec3(x, y + tile_size, 0));
+//            tris.emplace_back(Vec3(x + tile_size, y, 0), Vec3(x + tile_size, y + tile_size, 0), Vec3(x, y + tile_size, 0));
+//        }
+//    }
+//
+//    std::cout << "[Info] Total triangles: " << tris.size() << std::endl;
+//    return tris;
+//}
 
 
 // 生成网格平面（按区域连续分割，确保Morton码排序后相邻）
@@ -913,7 +913,6 @@ inline std::vector<Tri> generate_classroom_scene_dfs_optimized2() {
         }
     }
     // -------------------------- 7. 门 (实体) --------------------------
-    // (小物体, 默认 segs=1)
     auto back_door = generate_box_new(0.0f, 0.0f, 0.0f, 0.9f, 0.0f + 0.05f, 2.1f);
     tris.insert(tris.end(), back_door.begin(), back_door.end());
     // (小物体, 默认 segs=1)
@@ -1373,7 +1372,7 @@ inline std::vector<Tri> generate_sphere(float cx, float cy, float cz, float r, i
     }
     return tris;
 }
-// 整合所有学校建筑及场景元素的单一函数
+// 整合所有学校建筑及场景元素的单一函数 new
 inline std::vector<Tri> generate_complete_school_scene() {
     std::vector<Tri> tris;
     const float SCENE_SIZE = 200.0f;  // 场景尺寸

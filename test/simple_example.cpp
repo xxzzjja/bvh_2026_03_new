@@ -23,7 +23,7 @@ bool g_is_map_ready = false;
 int main() {
     // This is the original data, which may come in some other data type/structure.
     std::vector<Tri> tris;
-    tris = generate_classroom_scene_2k_final();
+    tris = generate_realistic_residential_scene1();
     //tris = load_terrain("F:\\terrain_data.txt");
     std::vector<BBox> bboxes(tris.size());
     std::vector<Vec3> centers(tris.size());
@@ -55,9 +55,9 @@ int main() {
     // 记录开始时间
     auto start_time = std::chrono::high_resolution_clock::now();
     std::cout << "start_time:" << get_time_with_ms() << std::endl;
-    /*build_semantic_morton_dfs_bvh(tris, bboxes, centers, precomputed_tris, top_bvh, config);
-    auto bvh = top_bvh;*/
-    auto bvh = bvh::v2::DefaultBuilder<Node>::build(bboxes, centers, config);
+    build_semantic_morton_dfs_bvh(tris, bboxes, centers, precomputed_tris, top_bvh, config);
+    auto bvh = top_bvh;
+    //auto bvh = bvh::v2::DefaultBuilder<Node>::build(bboxes, centers, config);
     std::cout << "传入BVH构建的包围盒数: " << bboxes.size() << std::endl;
     std::cout << "BVH节点总数: " << bvh.nodes.size() << "\n";
     float total_overlap = compute_bvh_overlap(bvh.nodes);
@@ -97,14 +97,12 @@ int main() {
     std::default_random_engine rng;
     std::uniform_real_distribution<Scalar> dist(-0.5f, 0.5f); 
     //scene2 小区 方向
-    /*Vec3 origin(-10.0f, -18.0f, 2.0f); 
-    Vec3 forward(1.0f, 1.0f, 0.2f);    */
-    /*Vec3 origin(-12.0f, -8.0f, 2.5f);
-    Vec3 forward(0.92f, 0.32f, 0.18f); */
+    Vec3 origin(-12.0f, -8.0f, 2.5f);
+    Vec3 forward(0.92f, 0.32f, 0.18f); 
     /*Vec3 origin(6.0f, 4.0f, 2.5f);*/
      //scene4 室内 方向
-    Vec3 origin(2.0f, 5.0f, 1.8f);
-    Vec3 forward(0.3f, 0.95f, -0.07f); 
+    /*Vec3 origin(2.0f, 5.0f, 1.8f);
+    Vec3 forward(0.3f, -0.95f, 0.07f); */
     /*Vec3 origin(10.0f, 5.0f, 1.5f);
     Vec3 forward(-0.2f, 0.9f, 0.05f);*/
     // 场景三 山区 方向
@@ -134,10 +132,10 @@ int main() {
     std::cout << "bvh.prim_ids.size()：" << bvh.prim_ids.size() << std::endl;
     std::cout << "bvh.prim_ids：" << bvh.prim_ids.size() << std::endl;
     // This precomputes some data to speed up traversal further.
-    for (size_t i = 0; i < tris.size(); ++i) {
+    /*for (size_t i = 0; i < tris.size(); ++i) {
         auto j = should_permute ? bvh.prim_ids[i] : i;
         precomputed_tris[i] = tris[j];
-    }
+    }*/
     static constexpr size_t invalid_id = std::numeric_limits<size_t>::max();
     static constexpr size_t stack_size = 1024;
     static constexpr bool use_robust_traversal = false;
@@ -201,11 +199,11 @@ int main() {
                 Vec3 B = hit_tri->p0 - hit_tri->e1;
                 Vec3 C = hit_tri->p0 + hit_tri->e2;
                 Vec3 P = u * B + v * C + (1 - u - v) * A;
-                oss << "[Ray " << idx << "] Bounce " << bounce << " Intersection found\n"
+                /*oss << "[Ray " << idx << "] Bounce " << bounce << " Intersection found\n"
                     << "  primitive: " << prim_id << "\n"
                     << "  hit_point: (" << P[0] << ", " << P[1] << ", " << P[2] << ")\n"
                     << "  AABB tests: " << stats.aabb_tests
-                    << ", Tri tests: " << tri_tests << "\n\n";
+                    << ", Tri tests: " << tri_tests << "\n\n";*/
                 hit_count += 1;
                 float dist_to_hit = length(P - ray_origin);
                 float dist = std::max(dist_to_hit, 0.001f); // 最小 1mm

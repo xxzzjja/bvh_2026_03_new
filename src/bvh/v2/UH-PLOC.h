@@ -1647,22 +1647,24 @@ inline void build_clusters_hploc_by_normal(
         }
         // Step 1: 语义分块 + Morton 编码 + 块内 DFS 排序
         //std::vector<size_t> sorted = tx_aware_morton_clustered_sort(centers, normals, tx_pos, tx_dir );
-         /*std::vector<size_t> sorted = tx_weighted_morton_dfs_sort(
+         //这个是1000条射线标准测试
+        /*std::vector<size_t> sorted = tx_weighted_morton_dfs_sort(
         tris, centers,Vec3(10.0f, 10.0f, 5.0f),Vec3(1.0f, 2.0f, 0.1f),128
             );*/
          /*std::vector<size_t> sorted = tx_weighted_morton_dfs_sort(
-            tris, centers,Vec3(10.0f, 5.0f, 1.5f),Vec3(-0.2f, 0.9f, 0.05f), 260
+            tris, centers,Vec3(10.0f, 5.0f, 1.5f),Vec3(-0.2f, 0.9f, 0.05f), 256
                 );*/
          //generate_complete_school_scene1=256
-        std::vector<size_t> sorted = tx_weighted_morton_dfs_sort(
-            tris, centers, Vec3(2.0f, 5.0f, 1.8f), Vec3(0.3f, 0.95f, -0.07f), 256
-        );
+        //generate_complete_school_scene2=260
+        /*std::vector<size_t> sorted = tx_weighted_morton_dfs_sort(
+            tris, centers, Vec3(2.0f, 5.0f, 1.8f), Vec3(0.3f, -0.95f, 0.07f), 256
+        );*/
          /*std::vector<size_t> sorted = tx_weighted_morton_dfs_sort(
              tris, centers, Vec3(120.0f, 80.0f, 95.0f), Vec3(-0.75f, -0.55f, -0.35f),256
          );*/
-        /*std::vector<size_t> sorted = tx_weighted_morton_dfs_sort(
+        std::vector<size_t> sorted = tx_weighted_morton_dfs_sort(
             tris, centers, Vec3(-12.0f, -8.0f, 2.5f), Vec3(0.92f, 0.32f, 0.18f), 256
-        );*/
+        );
         // Step 2: 重排数据
         std::vector<BBox> reordered_bboxes;
         std::vector<Vec3> reordered_centers;
@@ -1671,7 +1673,6 @@ inline void build_clusters_hploc_by_normal(
         reordered_bboxes.reserve(tris.size());
         reordered_centers.reserve(tris.size());
         precomputed_tris.reserve(tris.size());
-
         for (size_t idx : sorted) {
             reordered_bboxes.push_back(bboxes[idx]);
             reordered_centers.push_back(centers[idx]);
@@ -1680,13 +1681,11 @@ inline void build_clusters_hploc_by_normal(
 
         // Step 3: 构建 BVH
         bvh = bvh::v2::DefaultBuilder<Node>::build(reordered_bboxes, reordered_centers, config);
-
         // Step 4: 输出调试信息
         std::cout << "[Semantic-DFS-BVH] total primitives: " << precomputed_tris.size() << "\n";
         const auto& root_bbox = bvh.get_root().get_bbox();
         std::cout << "  Root bbox: min=(" << root_bbox.min[0] << "," << root_bbox.min[1] << "," << root_bbox.min[2]
             << ")  max=(" << root_bbox.max[0] << "," << root_bbox.max[1] << "," << root_bbox.max[2] << ")\n";
-
         // Step 5: 按 prim_ids 重排 PrecomputedTri（保持与 BVH 一致）
         std::vector<PrecomputedTri> reordered_final(bvh.prim_ids.size());
         for (size_t i = 0; i < bvh.prim_ids.size(); ++i) {
